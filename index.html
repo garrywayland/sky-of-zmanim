@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sky of zmanim</title>
+<meta name="claude:search" content="Sky of zmanim: a 3D sky map for learning the zmanim and kiddush hachodesh. Follow the sun from alos to tzeis and the moon from molad to kiddush levana, with sources. Sit in Beis Yaazek and question witnesses about the new moon, work out any month by the Rambam's Hilchos Kiddush HaChodesh, and see how he compares with modern astronomy. Switch shitos, weather and height, stand at the Kotel or Masada, study sugyos, or take the quiz.">
+<meta name="description" content="A 3D sky for learning the zmanim and kiddush hachodesh: the sun from alos to tzeis, the witnesses in Beis Yaazek, the Rambam's calculation, live weather at netz, and more.">
+<meta property="og:url" content="https://garrywayland.github.io/sky-of-zmanim/"><meta property="og:image" content="https://garrywayland.github.io/sky-of-zmanim/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Sky of zmanim"><meta property="og:description" content="A 3D sky for learning the zmanim and kiddush hachodesh.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1535'/%3E%3Cpath d='M20 6a10 10 0 1 0 0 20 12 12 0 0 1 0-20z' fill='%23ffeab8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* A night subject, so one palette in both themes. */
+:root{color-scheme:dark;--bg:#1d1535;--deep:#150f28;--lift:#2c2150;--line:#4a3c78;--ink:#f6f1fb;--soft:#c9bee2;--moon:#ffeab8;--moonink:#2a1d08;--rose:#ff927c;--yes:#c98500;--edge:#d55181;--no:#3987e5;--head:'Frank Ruhl Libre',Georgia,serif;--body:'Assistant',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--head);line-height:1.1;margin:0;font-weight:700;text-wrap:balance}h1{font-size:27px}h2{font-size:28px}
+p{margin:0 0 12px}a{color:var(--moon)}[lang=he]{font-family:var(--head);unicode-bidi:isolate}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+button,select,input{font:600 16px/1.2 var(--body);color:var(--ink);min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--lift);padding:8px 13px}
+button{cursor:pointer}button:hover{border-color:var(--moon)}
+.main{background:var(--moon);color:var(--moonink);border-color:var(--moon);font-weight:700}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 430px;height:100vh;height:100dvh}
+.view{display:flex;flex-direction:column;background:var(--deep)}
+.sky{position:relative;flex:1;min-height:0;overflow:hidden;background:#0c1030;touch-action:none;cursor:grab}
+.sky:active{cursor:grabbing}.sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:12px auto auto 16px;pointer-events:none;text-shadow:0 1px 6px #0a0820,0 0 2px #0a0820}
+.hud b{display:block;font:700 clamp(30px,4vw,46px)/1 var(--head);font-variant-numeric:tabular-nums}.hud span{display:block;font-size:16px;line-height:1.35;font-weight:600}
+.tools{position:absolute;inset:auto 12px 12px auto;display:flex;gap:6px}.tools button{background:rgba(29,21,53,.86);min-width:44px}.tools button[aria-pressed=true]{background:var(--ink)}
+.msg{position:absolute;inset:auto 12px 66px 12px;margin:auto;max-width:430px;background:var(--ink);color:#221840;border-radius:10px;padding:12px 14px;font-size:16px;line-height:1.4}
+.bar{padding:10px 14px 12px;display:grid;gap:8px}
+.strip{position:relative;height:28px}.strip canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px}
+.strip input{position:absolute;inset:0;width:100%;height:28px;min-height:0;margin:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;cursor:ew-resize}
+.strip input::-webkit-slider-runnable-track{height:28px;background:none}.strip input::-moz-range-track{height:28px;background:none}
+.strip input::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:28px;background:#fff;border-radius:3px;box-shadow:0 0 0 2px #150f28}
+.strip input::-moz-range-thumb{width:6px;height:28px;border:0;background:#fff;border-radius:3px;box-shadow:0 0 0 2px #150f28}
+.sky video,.sky img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.blend{position:absolute;inset:auto 12px 66px 12px;margin:auto;max-width:460px;display:flex;align-items:center;gap:10px;background:rgba(29,21,53,.9);border-radius:10px;padding:4px 6px 4px 14px;font-weight:600}.blend input{flex:1;padding:0;border:0;background:none;accent-color:var(--moon)}
+.hop{display:grid;grid-template-columns:1fr auto 1.5fr;gap:8px}.hop button{display:grid;gap:1px;padding:7px 14px;text-align:left}.hop .main{text-align:right}.hop small{font-size:14px;opacity:.8;font-weight:600}.hop b{font:700 19px/1.15 var(--head)}
+.set{display:flex;gap:6px;flex-wrap:wrap}.set select{flex:1 1 130px;max-width:210px}.set input[type=date]{flex:0 1 155px}
+.where{display:flex;gap:8px;flex-wrap:wrap}.where label{font-size:15px;color:var(--soft)}.where input,.where select{width:7em;margin-inline-start:6px}.where select{width:13em}
+.side{overflow-y:auto;padding:16px 20px 40px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}.head [lang=he]{color:var(--soft);font-size:22px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:16px}.tabs button{padding:8px 4px}.wide #cloudb{display:none}
+.list{list-style:none;margin:0;padding:0}.list>li{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:10px 4px;align-items:baseline}
+.row:focus-visible{outline-offset:-3px}.row:hover{color:var(--moon)}.row b{font:700 19px/1.2 var(--head)}.row [lang=he]{color:var(--soft);font-weight:500;margin-inline-start:.45em}.row i{font-style:normal;font-variant-numeric:tabular-nums;text-align:right}
+.on .row{color:var(--moon)}.on .row [lang=he]{color:inherit}
+.say{padding:0 4px 14px;line-height:1.5}.say .src{font-size:15px;color:var(--soft)}.say p:last-child{margin:0}
+.nav{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.pair div{background:var(--lift);border-radius:8px;padding:9px 12px;line-height:1.25;font-size:15px;color:var(--soft)}.pair b{display:block;font:700 24px/1.2 var(--head);color:var(--ink);font-variant-numeric:tabular-nums}
+.pair div:nth-child(1).k b{color:var(--moon)}.pair div:nth-child(2).k b{color:var(--rose)}
+.mon{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;text-align:center;margin-bottom:8px}.mon b{font:700 22px var(--head)}
+.moons{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;margin-bottom:14px}
+.moons button{padding:4px 0 2px;border:0;background:none;font-size:14px;color:var(--soft);display:grid;justify-items:center;border-radius:6px;border-bottom:3px solid transparent}
+.moons button.kl{border-bottom-color:var(--moon)}.moons button[aria-pressed=true]{background:var(--ink);color:var(--deep)}.moons svg{width:26px;height:26px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}.lab{color:var(--soft);margin:0 0 6px}
+.q{background:var(--lift);border-radius:10px;padding:16px;margin-bottom:12px}.q h2{margin-bottom:8px}
+.big{font:700 60px/1 var(--head);color:var(--moon);display:block}
+.pair b.sm{font-size:20px}details.opts{background:var(--lift);border-radius:10px;padding:0 14px;margin-bottom:16px}.opts summary{cursor:pointer;padding:11px 0;font-weight:700}.opts .lab{margin-top:4px}.opts .chips{margin-bottom:12px}.opts button{background:var(--bg)}
+.chips.sh{margin-bottom:12px}.chips i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:7px;background:var(--c)}.opts button[aria-pressed=true]{background:var(--ink)}.opts input{background:var(--bg);width:6.5em}
+.file{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--lift);padding:8px 13px;font-weight:600;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.file:focus-within{outline:3px solid var(--rose)}
+.log{list-style:none;margin:0 0 14px;padding:0}.log li{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.log button{min-height:36px;padding:4px 10px;font-size:15px}
+.map{width:100%;height:auto;display:block;border-radius:10px;margin:0 0 8px;background:#0c1030}
+.bars{display:grid;gap:7px;margin:0 0 14px;position:relative}.bars button{display:grid;grid-template-columns:1fr;gap:3px;background:none;border:0;padding:0;text-align:left;min-height:44px}.bars .t{position:relative;height:16px;border-radius:5px;overflow:hidden;background:#101436}.bars .t i{position:absolute;top:0;bottom:0}.bars .d{background:#5d86c9}.bars .h{background:repeating-linear-gradient(115deg,#ffd678 0 5px,#8a6a55 5px 10px)}.bars .now{position:absolute;top:0;bottom:0;width:3px;background:#fff;z-index:2}
+.key{font-size:15px}.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 5px 0 0;vertical-align:-2px}
+.foot{font-size:15px;color:var(--soft);line-height:1.45;border-top:1px solid var(--line);padding-top:14px;margin-top:18px}
+.hop svg,.tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tools button{display:flex;align-items:center;justify-content:center;gap:7px}.hop .ic{display:flex;align-items:center;justify-content:center;padding:7px 12px}.hop .ic span{font-size:16px}.hop #prev svg{display:none}
+.step{display:flex;gap:6px}.step button{white-space:nowrap}#ctl{display:flex;flex-wrap:wrap;gap:6px}#ctl .set{flex:1 1 300px}
+#dt{background:var(--lift);border-radius:10px;padding:0 14px;margin-bottom:10px}#dt summary{cursor:pointer;padding:11px 0;font-weight:700}#dt button,#dt select,#dt input{background:var(--bg)}#dt>div{padding-bottom:14px;display:grid;gap:8px}#dt .step button{flex:1}#dt .set select,#dt .set input{flex:1 1 130px;max-width:none}
+.sunrow{display:grid;gap:6px;margin:0 0 12px}.sunrow button{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;text-align:left;font-weight:400}.sunrow i{width:30px;height:30px;border-radius:50%;background:var(--c)}.sunrow b{display:block}
+textarea{width:100%;min-height:88px;font:15px/1.4 var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 8px}
+.mc .led .who{display:flex;gap:10px;align-items:center;padding-bottom:4px;line-height:1.15}
+.mc .led .who svg{width:54px;height:54px;flex:none;border-radius:50%}
+.mc .led .who b{display:block;font:700 18px/1.15 var(--head)}
+.mc .led .who span{color:var(--soft);font-size:15px}
+.mc .led button{width:100%;height:100%;color:var(--soft)}
+.mc .act .main{font-size:19px;padding-inline:24px}
+.mc .why{margin-top:18px}
+.mc .why div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mc .out{margin-top:18px;padding:18px 20px;border-radius:10px;background:var(--moon);color:var(--moonink)}
+.mc .out.bad{background:var(--rose);color:#2b0c06}
+.mc .out h3{font-size:26px;margin-bottom:8px}
+.mc .out p{margin-bottom:10px}
+.mc .out .src{color:inherit}
+.mc .out button{background:#2a1d08;color:#fff6dd;border-color:#2a1d08}
+.mc .score{list-style:none;margin:14px 0;padding:0;display:grid;gap:0}
+.mc .score li{display:grid;grid-template-columns:5.2em 1fr;gap:12px;padding:7px 0;border-top:1px solid rgba(42,29,8,.3)}
+.mc .ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:18px}
+.mc .ctl label{display:grid;gap:4px;font-size:15px;color:var(--soft)}
+.mc .ctl input{width:7em}
+.mc .seg{display:flex;gap:4px}
+.mc .pic{position:relative;height:320px;border-radius:12px;overflow:hidden}
+.mc .pic canvas{width:100%;height:100%;display:block}
+.mc input[type=range]{width:100%;padding:0;accent-color:var(--moon);background:none;border:0}
+.mc .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.mc .two>div{padding:14px 16px;border-radius:10px;background:var(--lift)}
+.mc .two b{display:block;font:700 23px/1.15 var(--head);margin:2px 0 6px}
+.mc .two span{color:var(--soft);font-size:15px}
+.mc .two p{margin:0;font-size:16px;line-height:1.4}
+.mc .steps h3{margin:22px 0 6px;color:var(--moon)}
+.mc .steps h3:first-child{margin-top:0}
+.mc .steps table{width:100%;border-collapse:collapse}
+.mc .steps td{padding:7px 0;border-top:1px solid var(--line);vertical-align:baseline;line-height:1.3}
+.mc .steps td:nth-child(2){text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;padding-inline:10px}
+.mc .steps td:last-child{text-align:right;color:var(--soft);font-size:15px;white-space:nowrap;width:3.6em}
+.mc .steps td [lang=he]{color:var(--soft);margin-inline-start:.4em}
+.mc .steps tr.big td{font-size:20px;border-top:2px solid var(--moon)}
+.mc .ok{color:var(--moon)}
+.mc .fig{position:relative}
+.mc .fig svg,.mc .fig canvas{width:100%;display:block}
+.mc .tip{position:absolute;pointer-events:none;background:var(--ink);color:#221840;font-size:15px;line-height:1.3;padding:8px 10px;border-radius:8px;width:max-content;max-width:230px;z-index:2}
+.mc .num{font:700 clamp(54px,9vw,92px)/.95 var(--head);color:var(--moon);display:block}
+.mc .conf{width:100%;border-collapse:collapse;margin:18px 0;font-variant-numeric:tabular-nums}
+.mc .conf th,.mc .conf td{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-weight:600;line-height:1.2}
+.mc .conf th{color:var(--soft);font-size:15px;vertical-align:bottom}
+.mc .conf th:first-child{text-align:left}
+.mc .conf thead th{border:0}
+.mc .conf .off{color:var(--rose);font-weight:700}
+.mc svg text{font:15px var(--body);fill:var(--soft)}
+.mc svg text.hi{fill:var(--ink);font-weight:700}
+.mc .formula{font:500 clamp(22px,3vw,30px)/1.3 var(--head);margin:0 0 14px}
+.mc h2{font-size:26px;margin-bottom:8px}.mc h3{font-size:21px;line-height:1.2}.mc .src{color:var(--soft);font-size:15px}.mc header p{color:var(--soft)}.mc .law{margin:0 0 16px;padding:12px 14px;background:var(--lift);border-radius:8px}
+.mc .chead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.mc .chead span{color:var(--soft);font-size:22px}
+.mc .hrs{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:16px}.mc .hrs i{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;height:10px}.mc .hrs b{background:var(--moon);border-radius:3px}.mc .hrs b.gone{background:var(--line)}
+.mc .led{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mc .led .ask{grid-column:1/-1;padding-top:8px;line-height:1.25;font-weight:600}.mc .led .ask [lang=he]{color:var(--soft);font-weight:500}.mc .led .ask small{display:block;font-size:15px;color:var(--moon);font-weight:400;margin-top:2px}
+.mc .led .a{background:var(--ink);color:#221840;border-radius:8px;padding:9px 12px;line-height:1.3;min-height:54px;display:flex;align-items:center}
+.mc .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.mc .act .main{font-size:19px;padding-inline:24px}.mc>.opts{margin-top:22px}
+.mc .leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:16px;margin:0 0 8px;padding:0;list-style:none}.mc .leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:7px}
+.mc .sub{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}.mc .rwork,.mc .plot{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.mc .led button:hover,.mc .out button:hover{border-color:var(--moon)}
+.scene{display:none}.sitting .scene{display:block;position:absolute;inset:0;background:#150f28;cursor:default}.sky .scene img{opacity:0;object-position:50% 56%;transition:opacity .9s}.sky .scene img.up{opacity:1}.scene b{position:absolute;inset:auto auto 14px 18px;font:700 30px/1 var(--head);text-shadow:0 1px 8px #0a0820,0 0 2px #0a0820}
+.sitting .hud,.sitting .bar,.sitting .msg,.sitting:not(.full) .tools{display:none}
+.mc .led .ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}.mc .led .ask small{grid-column:1/-1}.mc .led .sum{width:auto;height:auto;min-height:44px;color:var(--moon)}.mc .led .no{border:1px dashed var(--line);border-radius:8px}.mc .led .wait{margin:0;grid-column:1;font-size:16px;line-height:1.3;align-self:center}.mc .led [data-call]:not(:disabled){background:var(--moon);color:var(--moonink)}.mc .led button:disabled{opacity:.55;cursor:default}
+.mc .fig2{background:var(--lift);border-radius:8px;padding:9px 12px;line-height:1.25;font-size:15px;color:var(--soft)}.mc .fig2 b{display:block;font:700 24px/1.2 var(--head);color:var(--moon)}.mc .led{margin-bottom:14px}.mc #mc-law{margin:0 0 4px}.mc #mc-gap{margin:16px 0 0}.lawt{border-collapse:collapse;width:100%;margin:0 0 14px;font-variant-numeric:tabular-nums}.lawt th{text-align:left;font-weight:600;color:var(--soft)}.lawt td{text-align:center}.lawt td,.lawt th{border-top:1px solid var(--line);padding:6px 2px;font-size:15px}
+@media(prefers-reduced-motion:reduce){.sky .scene img{transition:none}}
+@media(min-width:1100px){.app.wide{grid-template-columns:minmax(0,1fr) minmax(430px,42vw)}}
+@media (max-width:560px),(max-width:860px) and (orientation:portrait){.app{display:block;height:auto}.view{position:sticky;top:0;z-index:2;height:58vh;height:58svh}.side{overflow:visible;padding:14px 16px 60px}html{scroll-padding-top:59vh;scroll-padding-top:59svh}.sitting .view{height:24vh;height:24svh}html:has(.sitting){scroll-padding-top:26svh}.scene b{font-size:22px;inset:auto auto 9px 14px}.sitting #mc-date{margin-bottom:6px}.sitting .hrs{margin-bottom:6px}.sitting .head{display:none}.sitting .tabs{margin-bottom:10px}}
+@media (max-width:560px),(max-width:860px) and (orientation:portrait),(max-height:520px){.app{grid-template-columns:minmax(0,1fr) minmax(300px,44%)}
+.bar{padding:8px 10px 10px;gap:7px}.hud{inset:9px auto auto 12px;max-width:calc(100% - 74px)}.hud b{font-size:31px}.hud span{font-size:15px}
+.tools{inset:8px 8px auto auto;flex-direction:column}.tools button{width:46px;height:44px;padding:0}.tools span{display:none}
+.msg,.blend{bottom:10px}.hop{grid-template-columns:48px 48px minmax(0,1fr)}.hop button{min-height:48px;padding:4px 14px}.hop .ic{padding:0}.hop .ic span,#prev small,#prev b{display:none}.hop #prev{display:flex;align-items:center;justify-content:center;padding:0}.hop #prev svg{display:block}.hop b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.step button{flex:1}}
+.full .view{position:fixed;inset:0;height:100vh;height:100dvh;z-index:20}.full .side{display:none}.full .step button{padding-inline:8px}.full .bar{position:absolute;inset:auto 0 0 0;padding-top:34px;background:linear-gradient(transparent,rgba(21,15,40,.62) 34px,rgba(21,15,40,.86));transition:opacity .2s}
+.full .tools{inset:10px 10px auto auto;transition:opacity .2s}.full .msg,.full .blend{bottom:calc(var(--bar,150px) + 4px)}.full.bare .bar,.full.bare .tools{opacity:0;visibility:hidden}.full.bare .msg,.full.bare .blend{bottom:16px}
+@media(max-height:520px){.full #ctl{display:none}.full .tools{flex-direction:row}}
+@media(min-width:900px) and (min-height:521px){.full .hop,.full .strip,.full #ctl{width:min(100%,980px);margin-inline:auto}}
+@media(pointer:coarse){#zin,#zout{display:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <div class="view">
+  <div class="sky" id="sky" tabindex="0" role="application" aria-label="The whole sky. Drag, or use the arrow keys, to look around. Plus and minus zoom.">
+   <video id="cam" playsinline muted hidden></video><img id="photo" alt="Your photo of the sky" hidden><canvas id="gl"></canvas><canvas id="st"></canvas><canvas id="cl" hidden></canvas><canvas id="ov"></canvas>
+   <div id="mc-scene" class="scene" role="img" aria-label="The courtyard of Beis Yaazek, with the day passing"><img alt=""><img alt=""><b id="mc-hour"></b></div>
+   <div class="hud"><b id="clock"></b><span id="when"></span><span id="sunis"></span></div>
+   <div class="msg" id="msg" role="status" hidden></div>
+   <div class="blend" id="blend" hidden><label for="mix">Real</label><input id="mix" type="range" min="0" max="100" value="35" aria-label="Fade between the real sky and the drawn one"><span>Drawn</span><button id="unreal">Close</button></div>
+   <div class="tools"><button id="full" aria-pressed="false" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button><button id="point" hidden aria-label="Point my phone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 8v8M21 8v8"/></svg><span>Point my phone</span></button><button id="real" aria-label="Real sky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Real sky</span></button><button id="cloudb" aria-label="Clear sky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6.2 11 3.6 3.6 0 0 0 7 18z"/></svg><span>Clear sky</span></button><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button></div>
+  </div>
+  <div class="bar" id="bar">
+   <div class="strip"><canvas id="strip"></canvas><input id="time" type="range" min="0" max="1440" step="1" aria-label="Time of day"></div>
+   <div class="hop" id="hop"><button id="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><small></small><b></b></button><button id="play" class="ic" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playi" d="M8 5l11 7-11 7z"/></svg></button><button id="next" class="main"><small></small><b></b></button></div>
+   <div id="ctl"><div class="step" id="step"><button id="less" aria-label="Five minutes back, hold to keep going">− 5 min</button><button id="more" aria-label="Five minutes on, hold to keep going">+ 5 min</button><button id="now">Now</button></div>
+   <div class="set" id="set"><select id="place" aria-label="Place"></select><input id="date" type="date" min="1800-01-02" max="2099-12-30" aria-label="Date"></div>
+   <div class="where" id="where" hidden><label for="lat">Latitude<input id="lat" type="number" min="-90" max="90" step="0.01" value="32.08"></label><label for="lon">Longitude<input id="lon" type="number" min="-180" max="180" step="0.01" value="34.83"></label><label for="zone">Clock<select id="zone"></select></label></div></div>
+  </div>
+ </div>
+ <main class="side" id="side">
+  <div class="head"><h1>Sky of zmanim</h1><span lang="he" dir="rtl">רקיע הזמנים</span></div>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="day">The day</button><button role="tab" data-tab="month">The month</button><button role="tab" data-tab="sug">Sugyos</button><button role="tab" data-tab="court">Court</button><button role="tab" data-tab="rambam">Rambam</button><button role="tab" data-tab="test">Quiz</button><button role="tab" data-tab="free">Look</button></div>
+  <details id="dt" hidden><summary id="dts">Place and date</summary><div id="dtb"></div></details>
+  <div id="body" role="tabpanel"></div>
+  <div id="p-court" class="mc" role="tabpanel" hidden>
+<div class="chead"><h2 id="mc-month"></h2><span lang="he" dir="rtl">בית יעזק</span></div>
+<div id="mc-sit"><p class="src" id="mc-date"></p><div class="hrs"><span id="mc-hours"></span><i id="mc-dial" aria-hidden="true"></i></div></div>
+<div class="led" id="mc-led"></div>
+<details class="opts" id="mc-law"><summary>The Rambam's law of seeing the moon</summary><div id="mc-lawb"></div></details>
+<div class="act" id="mc-act"><button class="main" id="mc-yes">Mekudash!</button><button id="mc-nope">Send them away</button></div>
+<div class="why" id="mc-why" hidden><h3>What was wrong?</h3><div id="mc-reasons"></div></div>
+<div id="mc-out" aria-live="polite"></div>
+<p class="src" id="mc-gap" hidden></p>
+<details class="opts"><summary>How the court works</summary><div><p>Two witnesses say they saw the new moon last night. Are they telling the truth, and could it have been seen? Each question and each calculation costs an hour. If night falls before you rule, the month is full. The sky stays hidden until then.</p><h3>Marks</h3><p>Two for a right ruling, one if you sent them away for the wrong reason. Your year and your best year are kept on this device.</p><h3>Sources</h3><p>The questions are from Mishnah Rosh Hashanah 2:6 and Kiddush HaChodesh 2:4, and “Where were you?” from 18:4. The greater witness goes first (2:7). Nightfall is from 2:8, and combining heights from 2:5.</p><h3>The calendar here</h3><p>Each month is counted from this court's own last ruling, as it was when the month was set by witnesses. So its dates can be up to three days away from today's fixed calendar, or more after wrong rulings.</p><h3>What I simplified</h3><p>The seven hours are a game rule. A storey is counted as 2°, which is my figure. Both witnesses describe the moon 20 minutes after sunset. The game uses what a witness would see: left or right of where the sun set, and the lit edge facing the sun. The Rambam explains north and south as the moon's latitude. The witnesses are invented, the moon is drawn larger than life, and the courtyard is an artist's guess, modelled in Blender. The Mishnah (2:5) says only that it was large, and that they made great feasts there.</p></div></details>
+  </div>
+  <div id="p-rambam" class="mc" role="tabpanel" hidden>
+<div class="sub" role="group" aria-label="The Rambam's calculation"><button data-sub="work">Work it out</button><button data-sub="test">Was he right?</button><button data-sub="mis">The misprints</button></div>
+<section id="mc-s-work"><header><h2>Work it out for any month</h2><p>The Rambam calls these methods “remote and deep”, a secret once handed on only to the wisest (11:4). Here is every step, in his order and with his rounding.</p></header>
+  <div class="ctl"><label for="mc-yr">Year<input id="mc-yr" type="number" min="4938" max="5900" value="5787" inputmode="numeric"></label>
+    <label for="mc-mo">Month<select id="mc-mo"></select></label>
+    <div class="seg" role="group" aria-label="Which evening"><button id="mc-ev0" aria-pressed="true">Night of the 30th</button><button id="mc-ev1" aria-pressed="false">A night later</button></div>
+    <button id="mc-his">The Rambam's own example</button><button id="mc-walk">Follow this month in the sky</button></div>
+  <div class="rwork"><div>
+      <p class="law" id="mc-far">The 3D sky covers 1800 to 2099, so this evening is drawn here instead.</p><div class="pic" id="mc-pic"><canvas id="mc-flat" role="img" aria-label="The western sky from Jerusalem on the chosen evening"></canvas></div>
+      <label for="mc-mins" class="src" id="mc-minsL">Time</label><input id="mc-mins" type="range" min="0" max="100" value="25">
+      <div class="two" id="mc-both"></div></div>
+    <div class="steps" id="mc-steps"></div></div></section>
+<section id="mc-s-test" hidden><header><h2>He almost never disagrees with modern astronomy</h2>
+    <p>For every month in a century, on the night of the 30th and the night after, your browser works out both answers: the Rambam's, and a modern one from the real positions of the sun and moon.</p></header>
+  <div class="ctl" role="group" aria-label="Century"><button id="mc-c0" aria-pressed="true">His century, from 4938</button><button id="mc-c1" aria-pressed="false">Ours, from 5787</button></div>
+  <div class="plot"><div class="fig"><ul class="leg"><li><i style="background:var(--yes)"></i>Easily seen</li><li><i style="background:var(--edge)"></i>Borderline</li><li><i style="background:var(--no)"></i>Not visible to the naked eye</li></ul>
+      <canvas id="mc-scat" role="img" aria-label="Scatter of longitude against arc of sighting, coloured by the modern verdict, with the Rambam's limits as a staircase"></canvas><div class="tip" id="mc-tip" hidden></div></div>
+    <div><span class="num" id="mc-bad">5</span><p id="mc-badT">flat contradictions in 2,474 evenings.</p>
+      <table class="conf" id="mc-conf"></table>
+      <p>The staircase on the chart is his list of limits (17:17–21). Add up any corner of it: 13 + 9, 12 + 10, 11 + 11, 10 + 12, 9 + 13. It is always 22. What the arc lacks, the longitude has to make up.</p></div></div></section>
+<section id="mc-s-mis" hidden><header><h2>One line of trigonometry finds three misprints</h2>
+    <p>In 15:6 the Rambam tabulates how far the moon runs ahead of or behind its average place. The table comes from a circle riding on a circle, so it should follow a smooth curve. In the standard printed text, three entries don't.</p></header>
+  <div class="plot"><div class="fig"><ul class="leg"><li><i style="background:var(--no)"></i>The curve from the formula</li><li><i style="background:var(--moon)"></i>Printed table</li><li><i style="background:var(--rose)"></i>Misprint</li></ul><svg id="mc-mis" height="380" role="img" aria-label="The printed lunar table against the geometric curve, with misprints at 120, 150 and 170 degrees"></svg></div>
+    <div><p class="formula">tan <i>c</i> = <i>r</i> sin <i>a</i> ÷ (1 + <i>r</i> cos <i>a</i>)</p>
+      <p>Take <i>a</i> as the moon's place on its small circle, <i>c</i> as the correction, and set the size of the small circle to <i>r</i> = 0.0899. That one number reproduces every correct entry to within about 3 minutes of arc, and most to within one.</p>
+      <table class="conf"><thead><tr><th>Place</th><th>Print says</th><th>Formula says</th><th>Should be</th></tr></thead><tbody id="mc-misT"></tbody></table>
+      <p>Touger's edition, working from manuscripts and early printings, has the values in the last column. Using the printed ones would change <b id="mc-misN">12</b> verdicts in his century.</p></div></div></section>
+<details class="opts"><summary>Sources and choices</summary><div><h3>The calculation</h3><p>Hilchos Kiddush HaChodesh 12–17, text and Touger's translation from Sefaria. Where the standard print is corrupt I followed the manuscript readings Touger gives. Every figure in the worked example of 2 Iyar 4938 comes out as the Rambam states it.</p><h3>The modern answer</h3><p>Sun and moon positions follow Meeus, <i>Astronomical Algorithms</i>, and agree with an independent astronomy library to about 0.01° for modern dates. Visibility uses Odeh's 2004 crescent criterion. “Not visible” includes evenings when it would take binoculars. Weather is ignored throughout.</p><h3>The calendar</h3><p>“Night of the 30th” is counted from the previous Rosh Chodesh in today's fixed calendar. A real court would have counted from its own last ruling. This is for learning, not for halachic use.</p></div></details>
+  </div>
+  <p class="foot">For learning, not for practice. <span id="basis">Times are for a flat horizon at sea level</span>, to the minute, with no safety margin. For what to do, follow your local luach and rav. Star data from d3-celestial. Land made from Copernicus Sentinel data (2024–2025, modified) and Mapzen terrain tiles (SRTM, courtesy of the U.S. Geological Survey). Coastlines from Natural Earth.</p>
+ </main>
+</div>
+<script src="engine.js"></script><script src="zmanim.js"></script><script src="sky-data.js"></script><script src="weather.js"></script><script src="tz.js"></script>
+<script src="world.js"></script>
+<script src="court.js"></script>
+<script src="rambam.js"></script>
+<script src="sky.js"></script>
+</body>
+</html>

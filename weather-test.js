@@ -1,0 +1,12 @@
+const A = require('./weather.js'), assert = require('assert'), near = (n, a, b, e) => { assert(Math.abs(a - b) <= e, `${n}: ${a}, expected ${b}`); console.log('ok ', n, +a.toFixed(4)); };
+near('air crossed, overhead', A.mass(90, 1.5), 1, 1e-6);
+near('air crossed, on the horizon', A.mass(0, 1.5), Math.sqrt(2 * 6371 / 1.5), 1.1);
+const c = A.beam({ aod: .05 }, 0), n = A.beam({ aod: .05 }, 90); assert(c[0] > c[1] && c[1] > c[2]); console.log('ok  a low sun is red');
+near('clean midday green', n[1], Math.exp(-.1067 - .028 - .0282), .003);
+assert(A.bright({ aod: .4 }, 1) < A.bright({ aod: .05 }, 1) / 10); console.log('ok  haze dims a low sun more than tenfold');
+near('cold dense air bends more', A.bend({ t: -10, p: 1040 }), 1.108, .002);
+near('a clear low sun, one in a few thousand', Math.log10(A.bright({ aod: .1 }, 0)), -3.6, .9);
+const j = { hourly: { time: [0, 3600], temperature_2m: [10, 20], surface_pressure: [1000, 1010], cloud_cover_low: [0, 100], cloud_cover_mid: [0, 0], cloud_cover_high: [0, null], visibility: [24000, 24000], weather_code: [0, 3] } }, q = { hourly: { time: [0, 3600], aerosol_optical_depth: [.1, .3], dust: [0, 0] } };
+const w = A.at(A.read(j, q), 1800); near('halfway temperature', w.t, 15, 0); near('halfway haze', w.aod, .2, 1e-9); near('halfway cloud', w.low, .5, 0);
+assert(A.at(A.read(j), 9999) === null && A.read(q) === null && A.read({}) === null && A.read(null) === null); console.log('ok  no reading, no weather');
+near('text times', A.read({ hourly: { time: ['1970-01-01T01:00'], temperature_2m: [5] } })[0].u, 3600, 0);
