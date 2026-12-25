@@ -259,6 +259,7 @@ window.Rambam = {
   /* called when a tab opens; the sky hands over its controls the first time */
   open(k, sky) { Sky = sky; shown = k; if (k === 'court') { render(true); } else if (k === 'rambam') { work(); pane(sub); } },
   load(y, m, off) { W = { y, m, off: +off ? 1 : 0, mins: 25 }; $('mins').value = 25; months(); sub = 'work'; },
+  where: () => G.phase === 'ask' && (G.year.some(x => !x.none) || Object.keys(G.asked).length) ? `Your sitting for ${M.monthName(G.c.y, G.c.m)} is waiting, ${C.left(G)} ${C.left(G) === 1 ? 'hour' : 'hours'} left` : 'Question the witnesses and declare the month',
   sitting: () => shown === 'court' && sitting(),
   snap: () => ({ G, lit, W, which, sub }),
   restore(d) { try { if (usable(d.G)) { G = d.G; lit = !!d.lit; } if (d.W) W = d.W; which = d.which || 0; sub = d.sub || 'work'; $('mins').value = W.mins; months(); work(); render(); } catch { G = C.newYear(); } },

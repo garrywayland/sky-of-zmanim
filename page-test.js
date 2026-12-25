@@ -3,12 +3,12 @@ const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }), url = 'file://' + path.join(__dirname, 'index.html');
   let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n, v ? '' : x); };
-  const open = async (hash = '', o = {}) => {
+  const open = async (hash = '#day', o = {}) => {
     const c = await b.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce', ...o }), p = await c.newPage(); p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) p.errs.push(m.text()); });
     await c.route(/^https?:/, r => r.abort()); await p.goto(url + hash); await p.waitForFunction(() => window.__sky && __sky.S.rd); return p;
   };
-  const errs = (p, n) => { ok(n + ': no page errors', !p.errs.length, [...new Set(p.errs)].slice(0, 4).join(' | ')); p.errs.length = 0; }, tab = (p, t) => p.click(`.tabs [data-tab=${t}]`), place = p => p.evaluate(() => __sky.S.place);
+  const errs = (p, n) => { ok(n + ': no page errors', !p.errs.length, [...new Set(p.errs)].slice(0, 4).join(' | ')); p.errs.length = 0; }, tab = async (p, t) => { const n = `.tabs [data-tab=${t}]`; if (await p.locator(n).count()) return p.click(n); await p.click('.tabs [data-tab=home]'); await p.click(`#body [data-tab=${t}]`); }, place = p => p.evaluate(() => __sky.S.place);
   const settle = p => p.evaluate(() => new Promise(r => { __sky.settle(); requestAnimationFrame(() => requestAnimationFrame(r)); })), saved = p => p.evaluate(() => JSON.parse(localStorage.getItem('sky-prefs') || '{}').place);
   const TEXT = /NaN|undefined|Infinity|Invalid|\bnull\b/;
 
@@ -24,6 +24,14 @@ const { chromium } = require('playwright'), path = require('path');
       for (let i = 0; i < c; i++) { n++; const r = await p.evaluate(([k, i]) => { const l = document.querySelector('#s-' + k + ' .say'); if (!l) return k + ' closed'; const e = l.querySelectorAll('button:not([data-step]):not([data-tab]):not([data-wxget])')[i]; if (!e) return ''; const d = JSON.stringify(e.dataset); e.click(); __sky.settle(); const s = __sky.S, m = document.getElementById('side').innerText.match(/.{0,30}(NaN|undefined|Infinity|Invalid|\bnull\b).{0,20}/); return ![s.t, s.az, s.alt, s.fov].every(isFinite) || m ? k + d + (m || '') : ''; }, [k, i]); if (r) text.push(r); if (p.errs.length) { text.push(k + ' button ' + i + ': ' + p.errs[0]); p.errs.length = 0; } }
     }
     ok(`${t}: ${n} buttons inside the lessons`, !text.length, text.slice(0, 5).join(' ; ')); await p.close();
+  })());
+
+  /* the home page */
+  for (const o of [{ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }, {}]) jobs.push((async () => {
+    const w = o.viewport ? 'phone' : 'desktop', p = await open('', o); await settle(p); ok(`home ${w}: opens first, with the time and the next zman`, await p.evaluate(() => __sky.S.tab) === 'home' && /^\d\d:\d\d in Yerushalayim\. Next is .+, at \d\d:\d\d\.$/.test(await p.innerText('#nowl')), await p.innerText('#nowl'));
+    ok(`home ${w}: every door has its picture`, await p.evaluate(async () => { const l = [...document.querySelectorAll('.doors img')]; await Promise.all(l.map(i => i.decode())); return l.length === 5 && l.every(i => i.naturalWidth > 300); }));
+    for (const t of ['day', 'month', 'court', 'sug', 'free', 'test', 'rambam']) { await p.click('.tabs [data-tab=home]'); await settle(p); await p.click(`#body [data-tab=${t}]`); await settle(p); const g = await p.evaluate(() => [__sky.S.tab, document.documentElement.scrollWidth <= innerWidth].join()); ok(`home ${w}: door to ${t}`, g === t + ',true', g); if (['free', 'test', 'rambam'].includes(t)) { await p.click('#up'); ok(`home ${w}: back from ${t}`, await p.evaluate(() => __sky.S.tab) === (t === 'rambam' ? 'month' : 'home')); } }
+    await p.click('.tabs [data-tab=home]'); await p.click('.doors [data-stand]'); await settle(p); ok(`home ${w}: the Kotel door is only a visit`, await place(p) === await p.evaluate(() => __sky.PLACES.findIndex(q => q[5] === 'kotel')) && await p.evaluate(() => __sky.home().place) === 0); await p.click('.tabs [data-tab=home]'); ok(`home ${w}: and home again`, await place(p) === 0); await p.click('#dts'); await p.selectOption('#place', '3'); ok(`home ${w}: changing the place`, /in Manchester\./.test(await p.innerText('#nowl')) && await saved(p) === '3' * 1, await p.innerText('#nowl')); errs(p, `home ${w}`); await p.close();
   })());
 
   /* the court: a year by clicking, on a phone and on a desktop */
@@ -61,13 +69,13 @@ const { chromium } = require('playwright'), path = require('path');
     /* the quiz and the court */
     await p.selectOption('#place', '3'); await p.fill('#date', '2027-03-04'); await p.dispatchEvent('#date', 'change'); const d1 = await day();
     for (const t of ['test', 'court', 'rambam']) for (const back of ['day', 'free', 'month']) { await tab(p, t); await settle(p); if (t === 'test') for (let i = 0; i < 6; i++) { const e = await p.$('[data-quiz=lock],[data-edge],[data-kl]'); await e.click(); await p.click('[data-quiz=next]'); } if (t === 'test' && back === 'day') await p.click('[data-quiz=again]'); await tab(p, back); ok(`${t} then ${back}: Manchester${back === 'month' ? '' : ' on the same day'}`, await p.evaluate(() => __sky.home().place) === L && (back === 'month' || await day() === d1)); await tab(p, 'day'); await p.fill('#date', '2027-03-04'); await p.dispatchEvent('#date', 'change'); }
-    await tab(p, 'test'); await tab(p, 'court'); await tab(p, 'rambam'); await tab(p, 'test'); await tab(p, 'free'); ok('quiz, court, Rambam, quiz: still Manchester', await place(p) === L && await day() === d1); ok('and saved as Manchester', await saved(p) === L); errs(p, 'quiz and court');
+    await tab(p, 'test'); await tab(p, 'court'); await tab(p, 'rambam'); await tab(p, 'test'); await tab(p, 'free'); ok('quiz, court, Rambam, quiz: still Manchester', await p.evaluate(() => __sky.home().place) === L && await day() === d1); ok('and saved as Manchester', await saved(p) === L); errs(p, 'quiz and court');
     await p.reload(); await p.waitForFunction(() => window.__sky && __sky.S.rd); ok('Manchester after a reload', await place(p) === L); await p.close();
   })());
 
   /* a typed place has its own clock, whatever clock the device keeps */
   jobs.push((async () => {
-    const p = await open('', { timezoneId: 'Europe/London' }); await p.selectOption('#place', '99'); const set = async (la, lo) => { await p.fill('#lat', String(la)); await p.dispatchEvent('#lat', 'change'); await p.fill('#lon', String(lo)); await p.dispatchEvent('#lon', 'change'); };
+    const p = await open('#day', { timezoneId: 'Europe/London' }); await p.selectOption('#place', '99'); const set = async (la, lo) => { await p.fill('#lat', String(la)); await p.dispatchEvent('#lat', 'change'); await p.fill('#lon', String(lo)); await p.dispatchEvent('#lon', 'change'); };
     await set(-36.85, 174.76); await p.fill('#date', '2026-12-22'); await p.dispatchEvent('#date', 'change'); await settle(p); const netz = await p.innerText('#s-netz .row i'); ok('Auckland from London: netz about 05:58', /^05:5\d$/.test(netz), netz); ok('and the clock is named', await p.inputValue('#zone') === 'Pacific/Auckland', await p.inputValue('#zone'));
     await p.selectOption('#zone', 'Asia/Tokyo'); ok('another clock can be chosen', await p.evaluate(() => __sky.zoneOf()) === 'Asia/Tokyo'); await p.reload(); await p.waitForFunction(() => window.__sky && __sky.S.rd); ok('and is kept', await p.evaluate(() => __sky.zoneOf()) === 'Asia/Tokyo' && await place(p) === 99);
     await set(31.7, 35.2); ok('near Yerushalayim keeps Israel\'s clock', await p.inputValue('#zone') === 'Asia/Jerusalem'); for (const [a, o] of [[90, 0], [-90, 0], [0, 180], [0, -150], [66, -180]]) await set(a, o); errs(p, 'typed places'); await p.close();
@@ -86,8 +94,8 @@ const { chromium } = require('playwright'), path = require('path');
 
   /* the other tabs, on a phone too */
   for (const o of [{}, { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }]) jobs.push((async () => {
-    const w = o.viewport ? 'phone' : 'desktop', p = await open('', o); for (const t of ['day', 'month', 'sug', 'court', 'rambam', 'test', 'free']) { await tab(p, t); await settle(p); const r = await p.evaluate(() => [__sky.S.tab, document.documentElement.scrollWidth <= innerWidth, document.getElementById('side').innerText]); ok(`${w} ${t}: opens and fits`, r[0] === t && r[1] && !TEXT.test(r[2]), r.slice(0, 2).join()); }
-    const n = await p.evaluate(() => { let n = 0; for (const s of ['[data-view]', '[data-find]', '[data-zod]', '[data-dir]', '[data-tog]', '.opts [data-cloud]', '.opts [data-elev]', '.opts [data-sh]']) for (let i = 0; i < document.querySelectorAll('#body ' + s).length; i++) { document.querySelectorAll('#body ' + s)[i].click(); __sky.settle(); n++; } return n; }); ok(`${w} Look: ${n} buttons`, n > 40, n);
+    const w = o.viewport ? 'phone' : 'desktop', p = await open('', o); for (const t of ['home', 'day', 'month', 'sug', 'court', 'rambam', 'test', 'free']) { await tab(p, t); await settle(p); const r = await p.evaluate(() => [__sky.S.tab, document.documentElement.scrollWidth <= innerWidth, document.getElementById('side').innerText]); ok(`${w} ${t}: opens and fits`, r[0] === t && r[1] && !TEXT.test(r[2]), r.slice(0, 2).join()); }
+    const n = await p.evaluate(() => { let n = 0; for (const s of ['[data-view]', '[data-find]', '[data-zod]', '[data-dir]', '[data-tog]', '.opts [data-cloud]', '.opts [data-elev]', '.opts [data-sh]']) for (let i = 0; i < document.querySelectorAll('#side ' + s).length; i++) { document.querySelectorAll('#side ' + s)[i].click(); __sky.settle(); n++; } return n; }); ok(`${w} Look: ${n} buttons`, n > 40, n);
     await tab(p, 'rambam'); for (const s of ['test', 'mis', 'work']) await p.click(`[data-sub=${s}]`); await p.click('#mc-his'); ok(`${w} the Rambam's example`, /18 of 18/.test(await p.innerText('#mc-steps'))); errs(p, w); await p.close();
   })());
 

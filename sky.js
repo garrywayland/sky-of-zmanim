@@ -15,7 +15,7 @@ const PLACES = [['Yerushalayim', 31.778, 35.235, 'Asia/Jerusalem', 754], ['Bnei 
 const SET = -.833, far = () => Math.abs(M.PLACE.lat) > 62, POLE = PLACES.findIndex(p => p[1] === -90), TROMSO = POLE - 1;
 const S = { rd: 0, t: 0, place: 0, tab: 'day', day: 'hours', sug: 'bein2', mil: 18, from: 'gra', dl: 'mor', month: 'old', y: 5787, m: 10, az: 180, alt: 25, fov: 120, figs: true, mazal: true, road: false, quiz: null,
   sh: { day: ['gra', 'ma72'], alos: ['m72', 'd161'], mish: ['d11'], tzeis: ['d7', 'd85'], rt: ['m72'] }, klo: 3, klc: 'rema', cloud: 0, elev: 0, hi: false, open: false };
-const TABS = ['day', 'month', 'sug', 'court', 'rambam', 'test', 'free'], inCourt = () => S.tab === 'court' || S.tab === 'rambam';
+const TABS = ['home', 'day', 'month', 'sug', 'court', 'rambam', 'test', 'free'], inCourt = () => S.tab === 'court' || S.tab === 'rambam';
 const cloud = () => S.quiz || inCourt() ? 0 : S.cloud, elev = () => S.quiz || inCourt() ? 0 : S.elev === 'city' ? (PLACES[S.place] || [])[4] || 0 : S.elev;
 /* real land: each view is a file of heights and colours, fetched when first needed (made from satellite data; see README) */
 const VIEWS = {}, LOOK = { kotel: [80, 15, 82, 'shkiah', -70], caesarea: [285, 9, 70, 'shkiah', -9], masada: [105, 5, 62, 'netz', 14], carmel: [270, 5, 75, 'shkiah', -8], teveria: [90, 7, 66, 'netz', 22], tzippori: [255, 6, 75, 'shkiah', -8], zeisim: [22, 5, 62, 'shkiah', 48, 1], sartava: [221, 6, 66, 'shkiah', 48, 1] };
@@ -150,20 +150,19 @@ float rg(float i){vec4 t=texture2D(H,vec2((mod(i,2048.)+.5)/2048.,.5));return (t
 void main(){vec2 p=(gl_FragCoord.xy-res*.5)/K;float q=dot(p,p),c=(4.-q)/(4.+q);p*=(1.+c)*.5;vec3 d=normalize(r*p.x+u*p.y+f*c);
  float x=mod(atan(d.x,d.y)/6.2831853,1.)*2048.,al=degrees(asin(clamp(d.z,-1.,1.))),i=floor(x),rd=mix(rg(i),rg(i+1.),x-i),be=rd-al,cov=clamp(be/px+.5,0.,1.);
  if(cov<=0.){gl_FragColor=vec4(0.);return;}
- vec2 t=vec2((x+.5)/2048.,(sqrt(max(be,0.)/90.)*319.+.5)/320.);vec3 a=texture2D(A,t).rgb,n=texture2D(N,t).rgb;a*=a;
- bool wet=n.b>.5;float dist=pow(10.,(wet?n.b-.54:n.b)/.45*5.3);vec3 nn=normalize(vec3(-(n.r-.5)*2.,-(n.g-.5)*2.,1.));
+ vec2 t=vec2((x+.5)/2048.,(sqrt(max(be,0.)/90.)*319.+.5)/320.);if(wall>.5)t.y=(al>-20.?(45.-al)/65.*.85:.85+(-20.-al)/70.*.15)*1023./1024.+.5/1024.;vec3 a=texture2D(A,t).rgb,n=texture2D(N,t).rgb;a*=a;
+ bool wet=wall<.5&&n.b>.5;float dist=pow(10.,(wet?n.b-.54:n.b)/.45*5.3);vec3 nn=normalize(vec3(-(n.r-.5)*2.,-(n.g-.5)*2.,1.));
  vec3 S=normalize(sun);float sh=S.z;vec3 sc=mix(vec3(1.5,.62,.28),vec3(1.25,1.18,1.05),smoothstep(.0,.35,sh))*smoothstep(-.012,.05,sh)*(1.-over);
- vec3 amb=mix(mid,hor,.4)*(.42+.25*over)+vec3(.012,.014,.022);float lum;
+ vec3 amb=mix(mid,hor,.4)*(.42+.25*over)+vec3(.012,.014,.022);float lamp=0.;
  if(d.z<-.002){vec2 g=d.xy/-d.z;float k=1.-smoothstep(20.,120.,length(g));if(wall<.5)a*=1.+k*.35*(ns(g*1.3)+.6*ns(g*5.)-.8);}
- if(wall>.5){vec2 w=vec2(.98481,.17365);float q2=dot(d.xy,w);if(q2>.05){float s=40./q2,X=s*dot(d.xy,vec2(-.17365,.98481)),Y=s*d.z+1.7;
-  if(Y>0.&&Y<19.&&X>-41.&&X<30.){float hh=Y<7.7?1.1:Y<11.3?.9:.42,b=Y<7.7?0.:Y<11.3?7.7:11.3,ro=floor((Y-b)/hh),L=Y<7.7?2.5:Y<11.3?1.7:.62,row=ro+b*7.,fy=fract((Y-b)/hh),xx=X/L+hs(vec2(row,3.))*7.,ce=floor(xx),j=hs(vec2(ce,row))*.34-.17,fx=fract(xx);
-   if(fx<j){ce-=1.;fx+=1.;}float v=hs(vec2(ce,row+9.)),e=min(min(fx-max(j,0.),1.-fx)*L,min(fy,1.-fy)*hh),aa=max(.022,px*.0175*s);
-   a=vec3(.60,.50,.35)*(.72+.42*v)*(.86+.22*ns(vec2(X,Y)*3.)+.12*ns(vec2(X,Y)*11.));a=mix(a,vec3(.42,.40,.36),.35*smoothstep(12.,19.,Y)*ns(vec2(X*.7,Y*.3)));
-   a*=mix(.38,1.,smoothstep(0.,aa*2.,e));if(Y<7.7)a*=1.+.13*(1.-step(.11,e))*smoothstep(.02,.0,aa-.09);
-   for(int m=0;m<6;m++){float fm=float(m);vec2 o=vec2(-30.+fm*10.5+4.*hs(vec2(fm,1.)),8.+8.*hs(vec2(fm,2.)));float g=length((vec2(X,Y)-o)*vec2(1.,.8))+.7*ns(vec2(X,Y)*4.);a=mix(a,vec3(.10,.17,.06)*(.6+.8*ns(vec2(X,Y)*14.)),1.-smoothstep(1.05,1.25,g));}
-   nn=vec3(-w,0.);dist=s;a*=1.15;}}}
+ if(wall>.5){vec2 w=vec2(.98481,.17365),l=vec2(-.17365,.98481),e=n.rg*2.-1.;nn=vec3(e,sqrt(max(0.,1.-dot(e,e))));dist=n.b*n.b*160.;vec3 Q=d*dist;float D=dot(Q.xy,w),X=dot(Q.xy,l),dw=dot(d.xy,w),dl=dot(d.xy,l);
+  if(nn.z>.8&&abs(Q.z+1.7)<.9)dist=1.7/-min(d.z,-.004);else if(dw>.1&&D>31.&&40./dw*dl<29.4&&40./dw*d.z>-1.55)dist=40./dw;else if(dl>.05&&D<39.&&abs(X-30.)<1.5)dist=30./dl;else if(dl>.05&&D<39.&&abs(X-33.)<1.2)dist=33./dl;Q=d*dist;D=dot(Q.xy,w);X=dot(Q.xy,l);float Sd=dot(S.xy,w),Sl=dot(S.xy,l),m,y,o=1.;
+  if(Sd>.001&&D<39.4){m=(40.-D)/Sd;y=X+m*Sl;if(y>-80.&&y<31.)o*=smoothstep(-.25,.25,(Q.z+m*S.z-17.3)/(.6+m*.01));}
+  if(Sl>.001&&X<29.4){m=(30.-X)/Sl;y=D+m*Sd;if(y>-26.&&y<40.)o*=smoothstep(-.25,.25,(Q.z+m*S.z-11.)/(.6+m*.01));}
+  if(Sd<-.001){if(D>-56.){m=(D+60.)/-Sd;o*=smoothstep(-.25,.25,(Q.z+m*S.z-7.5)/(.6+m*.01));}if(D>-98.){m=(D+103.)/-Sd;o*=smoothstep(-.25,.25,(Q.z+m*S.z-23.)/(.6+m*.01));}}
+  sc*=o;amb+=vec3(.10,.07,.035)*smoothstep(-.02,.3,sh)*(1.-over*.6);lamp=.35+.9*exp(-pow((40.-D)/26.,2.));}
  vec3 col=a*(amb*1.5+sc*max(dot(nn,S),0.));
- if(wall>.5)col+=a*vec3(1.25,.86,.48)*(1.-dusk)*(.35+.75*abs(nn.x))*1.1;
+ if(wall>.5)col+=a*vec3(1.25,.86,.48)*(1.-dusk)*lamp*(.35+.6*abs(nn.x));
  if(wet){vec3 R=vec3(d.xy,abs(d.z));float fr=mix(.35,.92,pow(1.-abs(d.z),14.)),da=acos(clamp(dot(normalize(R.xy),normalize(S.xy+1e-5)),-1.,1.)),sp=ns(vec2(atan(d.x,d.y)*900.,-60./(d.z-.0015)));
   col=mix(vec3(.015,.05,.075)*(.3+mid*3.),mix(hor,mid,.35)*.85,fr);col+=glo*exp(-da*da*18.)*.35*smoothstep(-.1,.02,sh)*(1.-over);col+=sc*exp(-da*da*160.)*(.25+1.3*sp*sp)*smoothstep(-.012,.01,sh);}
  float w2=pow(max(.5+.5*dot(normalize(d.xy),normalize(S.xy+1e-5)),0.),5.);vec3 hz=mix(hor,glo,w2*.7);col=sqrt(max(col,0.));col=mix(col,hz*.93,(1.-exp(-dist/(wet?far*.73:far)))*(far<30000.?.96:.85));
@@ -195,6 +194,7 @@ const FIRE = { zeisim: [[30.1, -.8, 'Sartava, 41 km|behind the hills', 1], [12.6
 /* ---------- drawing ---------- */
 let boxes = [], show = {}, dirty = true, now = {};
 function text(s, x, y, o = {}) {
+  if (S.tab === 'home') return false;
   g.font = `${o.w || 600} ${o.s || 15}px ${o.he ? "'Frank Ruhl Libre',serif" : 'Assistant,sans-serif'}`; g.textAlign = o.al || 'center'; g.textBaseline = 'middle';
   const w = g.measureText(s).width, l = o.al === 'left' ? x : o.al === 'right' ? x - w : x - w / 2, b = [l - 3, y - 9, l + w + 3, y + 9];
   if (!o.force && (b[0] < 0 || b[2] > W || b[1] < 0 || b[3] > H || boxes.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]))) return false;
@@ -210,6 +210,7 @@ function line(vs, col, wd, dash, low = .45) {            // the part under the h
 }
 let land = null, hz = 0;                                  // this frame's view, and how far its horizon drops
 const hid = v => { if (!land) return v[2] < -Math.sin(low * R); const [a, h] = azalt(v); return h < ridgeAt(land, a); };
+const built = v => land === VIEWS.kotel && hid(v);       // behind a building, not under the ground
 const dotAt = (p, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); };
 function skyline(v, r) {                                 // clip a disc to what stands above the horizon
   const [a] = azalt(v), p = proj(dir(a - 1, -hz)), q = proj(dir(a + 1, -hz)); if (!p || !q) return;
@@ -235,9 +236,9 @@ function weatherTint(T, a, alt) {                       // haze greys the blue a
   const f = clamp(1 - alt / 14, 0, 1) * .65 * (1 - k * .75), dim = 1 - .55 * k; T[3] = T[3].map((v, i) => (v + (c[i] / b - v) * f) * dim);
 }
 function draw() {
-  dirty = false; air = airAt(); aim(); boxes = [[0, 0, 270, 106]]; if (small.matches || isFull()) boxes.push([W - 62, 0, W, 210]);     // keep names off the clock
+  dirty = false; air = airAt(); aim(); boxes = [[0, 0, 270, 106]]; if (small.matches || isFull()) boxes.push([W - 62, 0, W, 210]); boxes.push([0, H - $('bar').offsetHeight + 22, W, H]);     // keep names off the clock
   const b = M.skyAt(S.t), sun = seen(b.sun), moon = seen(b.moon), alt = b.sun.alt, L = Z.toLocal(b.geo.gst), P = Z.mul(L, Z.precess(S.t)), T = tint(alt); if (air) weatherTint(T, air, alt);
-  now = { sun, moon, sunAlt: alt, L, P, moonAlt: b.moon.alt, planets: {} };
+  tone(alt); now = { sun, moon, sunAlt: alt, L, P, moonAlt: b.moon.alt, planets: {} };
   land = scene(); hz = land ? Math.max(low, -land.min + .02) : low; const veiled = land && hid(dir(...((a, h) => [a, h + .25])(...azalt(sun))));
   const paintSky = (c, u, cl) => { c.viewport(0, 0, c.canvas.width, c.canvas.height); c.uniform2f(u.res, c.canvas.width, c.canvas.height);
     const f = { K: K * c.canvas.width / W, sh: Math.sin(alt * R), night: clamp((-alt - 10) / 7, 0, 1), open: 1, low: Math.sin(hz * R), cl, ct: (S.t % 1) * 9, cv: air ? .74 - .5 * Air.cover(air) : .47, ca: air && air.low + air.mid < .12 ? .5 : .95 }; for (const k in f) c.uniform1f(u[k], f[k]);
@@ -282,15 +283,15 @@ function draw() {
   if (show.ghosts) for (const [i, q] of show.ghosts.entries()) { const p = drawMoon(q.v, q.s, 10, .95, .35); if (inView(p)) text('night ' + (i + 1), p[0], p[1] + 21, { s: 14 }); }
   // wandering stars, sun, moon
   for (const v of [sun, moon]) { const p = proj(v), r = size(.267) + 2; if (p) boxes.push([p[0] - r, p[1] - r, p[0] + r, p[1] + r]); }
-  for (const k in now.planets) { const v = now.planets[k], p = proj(v), [n, h, mg] = WAND[k]; if (!inView(p) || (mg > lim + .3 && S.tab !== 'free')) continue; g.globalAlpha = v[2] < 0 ? .4 : 1; g = behind; g.globalAlpha = v[2] < 0 ? .4 : 1; dotAt(p, 4, k === 'mar' ? '#ffae8a' : '#fff4d8'); g = onTop; if (cl < 2 || S.tab === 'free') text(`${n}  ${h}`, p[0] + 9, p[1], { al: 'left', s: 14, c: '#ffe9c4' }); g.globalAlpha = 1; }
+  for (const k in now.planets) { const v = now.planets[k], p = proj(v), [n, h, mg] = WAND[k]; if (!inView(p) || built(v) || (mg > lim + .3 && S.tab !== 'free')) continue; g.globalAlpha = v[2] < 0 ? .4 : 1; g = behind; g.globalAlpha = v[2] < 0 ? .4 : 1; dotAt(p, 4, k === 'mar' ? '#ffae8a' : '#fff4d8'); g = onTop; if (cl < 2 || S.tab === 'free') text(`${n}  ${h}`, p[0] + 9, p[1], { al: 'left', s: 14, c: '#ffe9c4' }); g.globalAlpha = 1; }
   const p = proj(sun), rs = size(.267);
   if (p) { g.save(); if (land ? veiled : alt < -.85 - low) { g.globalAlpha = .75; g.strokeStyle = '#ffd678'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], rs, 0, 7); g.stroke(); g.globalAlpha = .25; dotAt(p, rs, '#ffd678'); }
     else { g.restore(); g = behind; g.save(); g.save(); if (alt < 3) skyline(sun, rs); const q = g.createRadialGradient(p[0], p[1], rs * .5, p[0], p[1], rs * 5); const sh = Math.max(0, alt + Z.refract(alt)), sc = air && Air.colour(air, sh), rg = sc ? sc.map(x => Math.round(x * 255)).join() : ''; q.addColorStop(0, sc ? `rgba(${rg},${.75 * Air.strong(air, sh)})` : 'rgba(255,240,190,.75)'); q.addColorStop(1, sc ? `rgba(${rg},0)` : 'rgba(255,220,150,0)'); if (!show.bend) { g.fillStyle = q; g.beginPath(); g.arc(p[0], p[1], rs * 5, 0, 7); g.fill(); } dotAt(p, rs, show.bend ? '#fffef4' : sc ? `rgba(${rg},${Air.strong(air, sh)})` : alt < 6 ? '#fff4d0' : '#fffbe6'); if (show.bend) { g.strokeStyle = '#b0601c'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], rs, 0, 7); g.stroke(); } g.restore(); } g.restore(); g = onTop;
     if (inView(p) && !show.bend && (S.tab !== 'month' || S.fov < 100 || alt < 0)) text(land && veiled && alt > -.85 ? (land === VIEWS.kotel ? 'Sun, out of sight' : 'Sun, behind the hills') : cl > 1 && alt > -.85 ? 'Sun, behind cloud' : air && alt > -.85 && Air.strong(air, alt + Z.refract(alt)) < .06 ? 'Sun, lost in the haze' : 'Sun', p[0], p[1] + rs + 12, { s: 14, c: '#ffe3a6' }); }
   if (!hid(moon)) g = behind; const mp = drawMoon(moon, sun, size(.26)); g = onTop; if (inView(mp) && !show.ghosts) text('Moon', mp[0], mp[1] + size(.26) + 11, { s: 14, c: '#fff3d2' });
   if (S.tab === 'day' && !show.bend) { const at = stops().filter(q => q.k === S.day); at.forEach((q, i) => { const p = proj(sunV(q.t)); if (inView(p)) { g.strokeStyle = q.c; g.lineWidth = 2.5; g.beginPath(); g.arc(p[0], p[1], 9, 0, 7); g.stroke(); if (Math.abs(q.t - S.t) < MIN || at.length < 3) text(q.s || q.n, p[0], p[1] - 31, { w: 700, s: 16, c: q.c }); } }); }
-  if ((S.mazal && lim > 2.6 && cl < 2) || show.signs) zodV.forEach((v, i) => { const w = Z.app(P, v), p = proj(w); if (!inView(p)) return; g.globalAlpha = w[2] < 0 ? .5 : 1; text(M.MAZAL[i], p[0], p[1], { he: 1, s: 19, w: 700, c: '#ffd696' }); g.globalAlpha = 1; });
-  if (lim > -.5 && cl < 2) for (const i in D.names) { const mg = D.stars[i * 4 + 2]; if (mg > lim) continue; const v = Z.app(P, starV[i]), p = proj(v); if (v[2] < .02 || !inView(p)) continue; text(D.names[i], p[0] + 8, p[1] - 1, { al: 'left', s: 13, c: '#d6dcf7' }); }
+  if ((S.mazal && lim > 2.6 && cl < 2) || show.signs) zodV.forEach((v, i) => { const w = Z.app(P, v), p = proj(w); if (!inView(p) || built(w)) return; g.globalAlpha = w[2] < 0 ? .5 : 1; text(M.MAZAL[i], p[0], p[1], { he: 1, s: 19, w: 700, c: '#ffd696' }); g.globalAlpha = 1; });
+  if (lim > -.5 && cl < 2) for (const i in D.names) { const mg = D.stars[i * 4 + 2]; if (mg > lim) continue; const v = Z.app(P, starV[i]), p = proj(v); if (v[2] < .02 || !inView(p) || built(v)) continue; text(D.names[i], p[0] + 8, p[1] - 1, { al: 'left', s: 13, c: '#d6dcf7' }); }
   if (S.figs && lim > 4 && cl < 2) for (const k in D.labels) { if (ZOD.includes(k)) continue; const l = D.labels[k], v = Z.app(P, Z.vec(l[1], l[2])), p = proj(v); if (v[2] > .05 && inView(p)) text(l[0], p[0], p[1], { s: 13, c: '#98a4d8' }); }
   if (show.bend) { const v = dir(b.sun.az, alt), q = proj(v), w = size(.267); if (p && q) { g.strokeStyle = '#ffa08c'; g.lineWidth = 2.5; g.setLineDash([7, 5]); g.beginPath(); g.arc(q[0], q[1], w, 0, 7); g.stroke(); g.setLineDash([]); text('Where you see it', p[0], p[1] - w - 16, { force: 1, s: 17, w: 700, c: '#ffeab8' }); text('Where it really is', q[0], q[1] + w + 18, { force: 1, s: 17, w: 700, c: '#ffa08c' }); } }
   if (show.fires && land) for (const [a, h, n, far] of FIRE[PLACES[S.place][5]] || []) { const now2 = performance.now() / 1000, u = still || far ? 0 : now2 * 2.2, v = dir(a + Math.sin(u) * .5, h + (far ? 0 : .35 + Math.sin(u * 2) * .22)), q = proj(v); if (!inView(q)) continue;
@@ -348,7 +349,7 @@ const zoom = k => { S.fov = clamp(S.fov * k, 4, 210); fly = null; dirty = true; 
   el.addEventListener('keydown', e => { const s = S.fov / 14, m = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key]; if (m) { e.preventDefault(); fly = null; S.az = mod(S.az + m[0], 360); S.alt = clamp(S.alt + m[1], -89, 89); dirty = true; } else if (e.key === '+' || e.key === '=') zoom(.8); else if (e.key === '-') zoom(1.25); }); }
 /* full screen: the page's own, and the browser's too where it is allowed */
 const isFull = () => $('app').classList.contains('full'), small = matchMedia('(max-width:560px),(max-width:860px) and (orientation:portrait),(max-height:520px)');
-function settle2() { const c = small.matches, f = isFull(), near = !c || f || S.tab === 'test' || inCourt(); $('dt').hidden = !c || inCourt() || S.tab === 'test'; $('app').classList.toggle('wide', inCourt()); (near ? $('ctl') : $('dtb')).prepend($('step')); (c ? $('dtb') : $('ctl')).append($('set'), $('where')); $('app').style.setProperty('--bar', $('bar').offsetHeight + 'px'); dirty = true; }
+function settle2() { const c = small.matches, f = isFull(), near = (!c || f || S.tab === 'test' || inCourt()) && S.tab !== 'home'; const h = S.tab === 'home'; $('dt').hidden = !(c || h) || inCourt() || S.tab === 'test'; $('app').classList.toggle('wide', inCourt()); $('app').classList.toggle('home', h); (near ? $('ctl') : $('dtb')).prepend($('step')); (c || h ? $('dtb') : $('ctl')).append($('set'), $('where')); $('app').style.setProperty('--bar', $('bar').offsetHeight + 'px'); dirty = true; }
 let fullY = 0;
 function full(on) {
   if (on === isFull()) return; if (on) fullY = scrollY; $('app').classList.toggle('full', on); $('app').classList.remove('bare'); document.documentElement.style.overflow = on ? 'hidden' : ''; $('full').setAttribute('aria-pressed', on); label('full', on ? 'Leave full screen' : 'Full screen'); settle2();
@@ -375,7 +376,7 @@ for (const [id, d] of [['less', -1], ['more', 1]]) {      // a tap is five minut
 /* from one zman to the next */
 const around = t => { const l = stops(); return [l.filter(q => q.t < t - MIN / 6).pop(), l.find(q => q.t > t + MIN / 6)]; };
 function hopText() {
-  const m = S.tab === 'month', q = S.tab === 'test'; $('hop').hidden = q || inCourt(); $('set').hidden = $('now').hidden = inCourt() || q; $('where').hidden = inCourt() || q || !!PLACES[S.place]; const d = `${PLACES[S.place] ? PLACES[S.place][0] : 'Your place'}, ${$('date').value ? parts(S.t).day + ' ' + parts(S.t).month + ' ' + parts(S.t).year : ''}`; if ($('dts').textContent !== d) $('dts').textContent = d; if (q || inCourt()) return;
+  if (S.tab === 'home') homeNow(); const m = S.tab === 'month', q = S.tab === 'test'; $('hop').hidden = q || inCourt(); $('set').hidden = $('now').hidden = inCourt() || q; $('where').hidden = inCourt() || q || !!PLACES[S.place]; const d = `${PLACES[S.place] ? PLACES[S.place][0] : 'Your place'}, ${$('date').value ? parts(S.t).day + ' ' + parts(S.t).month + (parts(S.t).year === parts(jdOf(Date.now())).year ? '' : ' ' + parts(S.t).year) : ''}`; if ($('dts').textContent !== d) $('dts').textContent = d; if (q || inCourt()) return;
   const [a, b] = m ? [] : around(fly ? fly.b.t : S.t), put = (id, x, y) => { const e = $(id); if (e.dataset.v === x + y) return; e.dataset.v = x + y; e.querySelector('small').textContent = x; e.querySelector('b').textContent = y; e.setAttribute('aria-label', x + ', ' + y); };
   if (m) { put('prev', 'Back', 'Night before'); put('next', 'On to', 'The next night'); return; }
   put('prev', a ? 'Back, ' + clock(a.t) : 'Back', a ? a.n : 'Yesterday'); put('next', b ? 'On to, ' + clock(b.t) : 'On to', b ? b.n : 'Tomorrow');
@@ -397,10 +398,10 @@ const lend = (by, date) => { if (!lent) lent = { by, place: S.place, lat: M.PLAC
 const standAt = (i, la, lo, zn) => { const f = S.t - z.chatzos; setPlace(i, la, lo, zn); setT(clamp(z.chatzos + f, z.night0 + 1e-6, z.night - 1e-6)); };
 const giveBack = () => { if (!lent) return; const l = lent; lent = null; stop(); fly = null; if (l.t === null) standAt(l.place, l.lat, l.lon, l.zone); else { setPlace(l.place, l.lat, l.lon, l.zone); setT(l.t); } };
 /* stand at a view, at an hour that suits it */
-function visit(k, stay) { const i = PLACES.findIndex(p => p[5] === k), l = LOOK[k]; if (S.tab === 'sug') { lend('step'); standAt(i); paint(); setSky(); } else moved(i); if (stay) return; stop(); const t = (z[l[3]] || z.chatzos) + l[4] * MIN; go({ t, az: k === 'kotel' || l[5] ? l[0] : sunAz(t), alt: l[1], fov: innerWidth < 700 ? l[2] * .8 : l[2] }); }
-const moved = (i, la, lo, zn) => { lent = null; standAt(i, la, lo, zn); if (S.tab !== 'test') paint(); setSky(); keep(); };
+function visit(k, stay, borrow) { const i = PLACES.findIndex(p => p[5] === k), l = LOOK[k]; if (S.tab === 'sug' || borrow) { lend('step', borrow); standAt(i); paint(); setSky(); } else moved(i); if (stay) return; stop(); const t = (z[l[3]] || z.chatzos) + l[4] * MIN; go({ t, az: k === 'kotel' || l[5] ? l[0] : sunAz(t), alt: l[1], fov: innerWidth < 700 ? l[2] * .8 : l[2] }); }
+const moved = (i, la, lo, zn) => { lent = null; standAt(i, la, lo, zn); if (S.tab !== 'test') paint(); setSky(); keep(); if (S.tab === 'home') { lend('home', true); homeSky(); hopText(); } };
 const own = () => moved(99, clamp(+$('lat').value || 0, -90, 90), clamp(+$('lon').value || 0, -180, 180));
-$('place').onchange = e => { const i = +e.target.value; if (i === 99) own(); else if (PLACES[i][5]) visit(PLACES[i][5]); else moved(i); }; $('lat').onchange = $('lon').onchange = own;
+$('place').onchange = e => { const i = +e.target.value; if (i === 99) own(); else if (PLACES[i][5] && S.tab !== 'home') visit(PLACES[i][5]); else moved(i); }; $('lat').onchange = $('lon').onchange = own;
 $('zone').onchange = e => moved(99, M.PLACE.lat, M.PLACE.lon, e.target.value);
 
 /* pointing the phone */
@@ -458,7 +459,7 @@ const CLOUD = ['Clear sky', 'Passing clouds', 'Overcast'];
 const cloudChips = () => `<div class="chips sh">${CLOUD.map((n, i) => `<button data-cloud="${i}" aria-pressed="${S.cloud === i}">${n}</button>`).join('')}${hosted ? `<button data-wxget aria-pressed="${!!(S.wx && S.wx.rows)}">Live weather</button>` : ''}</div>`;
 const heightChips = () => { const c = (PLACES[S.place] || [])[4]; return `<div class="chips sh"><button data-elev="0" aria-pressed="${!S.elev}">Sea level</button>${c ? `<button data-elev="city" aria-pressed="${S.elev === 'city'}">${PLACES[S.place][0]}, about ${c} m</button>` : ''}<button data-elev="280" aria-pressed="${S.elev === 280}">Tzippori, about 280 m</button><label class="lab" for="elev" style="display:flex;align-items:center;gap:8px;margin:0">Metres <input id="elev" type="number" min="0" max="8000" step="10" value="${elev()}"></label></div><div class="chips sh"><button data-hi aria-pressed="${S.hi}">Count the hours from this height too</button></div>`; };
 const viewChips = (l = Object.keys(LOOK).filter(k => !LOOK[k][5] || S.tab === 'free')) => `<div class="chips sh">${l.map(k => { const p = PLACES.find(q => q[5] === k); return `<button data-view="${k}" aria-pressed="${PLACES[S.place] === p}">${p[0]}</button>`; }).join('')}</div>`;
-const panel = () => `<details class="opts" ${S.open ? 'open' : ''}><summary>Shitos, clouds and height</summary>${Object.keys(SH).map(g => chips(g, SH[g].n)).join('')}<p class="lab">Kiddush levana opens and closes</p><div class="chips sh">${[['klo', 3, 'After 3 days'], ['klo', 7, 'After 7 days'], ['klc', 'rema', 'Rema, half the month'], ['klc', 'sa', 'Mechaber, 15 days']].map(([k, v, n]) => `<button data-kset="${k}:${v}" aria-pressed="${S[k] === v}">${n}</button>`).join('')}</div><p class="lab">Clouds</p>${cloudChips()}<p class="lab">Your height above the horizon</p>${heightChips()}</details>`;
+const panel = () => `<details class="opts" ${S.open ? 'open' : ''}><summary>Shitos<i>, clouds and height</i></summary>${Object.keys(SH).map(g => chips(g, SH[g].n)).join('')}<p class="lab">Kiddush levana opens and closes</p><div class="chips sh">${[['klo', 3, 'After 3 days'], ['klo', 7, 'After 7 days'], ['klc', 'rema', 'Rema, half the month'], ['klc', 'sa', 'Mechaber, 15 days']].map(([k, v, n]) => `<button data-kset="${k}:${v}" aria-pressed="${S[k] === v}">${n}</button>`).join('')}</div><p class="lab">Clouds</p>${cloudChips()}<p class="lab">Your height above the horizon</p>${heightChips()}</details>`;
 const auto = {};                                         // a lesson can bring its own clouds or height, and takes them away again
 function setSky() { label('cloudb', S.wx ? 'Weather on' : CLOUD[S.cloud]); $('basis').textContent = scene() && !elev() ? 'Times are for a flat horizon at sea level, except “sun first seen here” and “last seen here”' : elev() ? `Netz and shkiah are for ${elev()} m above a flat horizon` : 'Times are for a flat horizon at sea level'; dirty = true; }
 function setElev(v) { S.elev = v; loadDay(S.rd); setSky(); }
@@ -660,14 +661,33 @@ function moons() {
 }
 const listing = (A, cur, tm) => `<ul class="list">${A.map((q, i) => `<li class="${q.k === cur ? 'on' : ''}" id="s-${q.k}"><button class="row" data-step="${q.k}" aria-expanded="${q.k === cur}"><span><b>${q.n}</b> <span lang="he" dir="rtl">${q.he}</span></span><i>${tm ? q.tm() : ''}</i></button>${q.k === cur ? `<div class="say">${q.b()}<div class="nav">${i ? `<button data-step="${A[i - 1].k}">Back</button>` : ''}${A[i + 1] ? `<button class="main" data-step="${A[i + 1].k}">Next: ${A[i + 1].n}</button>` : ''}</div></div>` : ''}</li>`).join('')}</ul>`;
 const FIND = [['sun', 'Sun', 'חמה'], ['moon', 'Moon', 'לבנה'], ['mer', 'Mercury', 'כוכב'], ['ven', 'Venus', 'נוגה'], ['mar', 'Mars', 'מאדים'], ['jup', 'Jupiter', 'צדק'], ['sat', 'Saturn', 'שבתאי']];
+/* ---------- home ---------- */
+const TITLE = { home: ['Sky of zmanim', 'רקיע הזמנים'], day: ['The day', 'היום'], month: ['The month', 'החודש'], sug: ['Sugyos', 'סוגיות'], court: ['The court', 'בית יעזק'], rambam: ['The Rambam\'s calculation', 'חשבון הרמב״ם'], test: ['Quiz', 'חידון'], free: ['Look around', 'שאו מרום עיניכם'] }, UNDER = { rambam: 'month', test: 'home', free: 'home' };
+const DOORS = [['day', 'The day', 'From alos to chatzos, one zman at a time'], ['month', 'The month', 'The molad, the new crescent, kiddush levana'], ['court', 'The court', ''], ['sug', 'Sugyos', 'Bein hashmashos, the date line, the signal fires'], ['free', 'Look around', 'Stand at the Kotel, Masada and six more places']];
+function homeHtml() {
+  return `<p class="nowl" id="nowl"></p><button class="main" data-tab="day">Follow the sun today</button>
+   <div class="doors">${DOORS.map(([k, n, p]) => `<button data-tab="${k}"${k === 'free' ? ' data-stand="kotel"' : ''}><img src="views/door-${k}.jpg" alt="" width="480" height="300"><b>${n}</b><span>${p || Rambam.where()}</span></button>`).join('')}</div>
+   <div class="more"><button data-tab="test">Test yourself</button><button data-tab="rambam">The Rambam's calculation</button></div>`;
+}
+function homeNow() {
+  const e = $('nowl'); if (!e) return; const b = around(S.t)[1], h = `<b>${clock(S.t)}</b> in ${PLACES[S.place] ? PLACES[S.place][0].replace(/^The K/, 'the K') : 'your place'}. ${b ? `Next is ${b.n}, at ${clock(b.t)}.` : ''}`; if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; }
+}
+function homeSky() { stop(); setT(jdOf(Date.now())); live = true; const a = M.skyAt(S.t), up = a.sun.alt > -9, o = up ? a.sun : a.moon.alt > 5 ? a.moon : { az: noonAz() }; show = {}; go({ t: S.t, az: o.az + (small.matches ? 0 : 18), alt: small.matches ? 2 : clamp((o.alt || 20) * .4, 2, 14), fov: small.matches ? 95 : 100 }); live = true; }
+/* the page takes its colours from the sky: blue by day, rose at dusk, ink at night, and the stone of the courtyard in the court */
+const TONE = { day: ['#123258', '#0b2342', '#1d4572', '#4272a6', '#c9dbf0'], dusk: ['#3a1f35', '#29142a', '#55304c', '#865370', '#efcfd6'], night: ['#0e1331', '#080b20', '#1b2350', '#3f4a88', '#bdc6ea'], stone: ['#33241a', '#221710', '#4c3829', '#80664a', '#e2d0b8'] };
+let toned = ''; function tone(alt) {
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), day = clamp((alt + 1) / 9, 0, 1), dark = clamp((-alt - 6) / 7, 0, 1), c = S.tab === 'court' ? TONE.stone : TONE.dusk.map((q, i) => { const a = hex(q), b = hex((day ? TONE.day : TONE.night)[i]), k = Math.round((day || dark) * 24) / 24; return '#' + a.map((v, j) => Math.round(v + (b[j] - v) * k).toString(16).padStart(2, '0')).join(''); });
+  const k = c.join(); if (k === toned) return; toned = k; ['bg', 'deep', 'lift', 'line', 'soft'].forEach((n, i) => document.documentElement.style.setProperty('--' + n, c[i])); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c[1];
+}
 function paint() {
-  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab)); $('body').hidden = inCourt(); for (const k of ['court', 'rambam']) $('p-' + k).hidden = S.tab !== k; if (inCourt()) return $('body').innerHTML = '';
-  $('body').innerHTML = S.tab === 'day' ? panel() + polarNote() + listing(DAY, S.day, true) : S.tab === 'month' ? panel() + moons() + listing(MONTH, S.month) : S.tab === 'sug' ? panel() + listing(SUG, S.sug) : S.tab === 'test' ? quizHtml() :
-    `<p class="lab">Stand here</p>${viewChips()}<p>The land is real: its shape and colour come from satellites. At the Kotel I drew the wall and rough outlines of the buildings.</p>` + realPanel() + `<h2 style="margin:26px 0 8px">Look around</h2><p>Drag the sky, pinch or scroll to zoom, and use the buttons under the sky to move the time. The ground is see-through, so you can follow the sun and moon under it.</p>
+  const up = UNDER[S.tab], T = TITLE[S.tab]; document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (up || S.tab))); $('body').hidden = inCourt();
+  $('ttl').firstChild.data = T[0]; $('ttl').lastChild.textContent = T[1]; $('heads').hidden = S.tab === 'court'; $('heads').classList.toggle('sub', !!up); $('up').hidden = !up; if (up) { $('up').dataset.tab = up; $('up').textContent = '‹ ' + (up === 'home' ? 'Home' : TITLE[up][0]); } $('pan').innerHTML = ['day', 'month', 'sug', 'free'].includes(S.tab) ? panel() : ''; for (const k of ['court', 'rambam']) $('p-' + k).hidden = S.tab !== k; if (inCourt()) return $('body').innerHTML = '';
+  $('body').innerHTML = S.tab === 'home' ? homeHtml() : S.tab === 'day' ? polarNote() + listing(DAY, S.day, true) : S.tab === 'month' ? moons() + listing(MONTH, S.month) : S.tab === 'sug' ? listing(SUG, S.sug) : S.tab === 'test' ? quizHtml() :
+    `<p class="lab">Stand here</p>${viewChips()}<p>The land is real: its shape and colour come from satellites. The Kotel plaza is a model, built in Blender from its general layout.</p>` + realPanel() + `<h2 style="margin:26px 0 8px">Look around</h2><p>Drag the sky, pinch or scroll to zoom, and use the buttons under the sky to move the time. The ground is see-through, so you can follow the sun and moon under it.</p>
      <p class="lab">The seven moving lights of the Gemara, ${BT('Shabbos', '156a')}. Go to:</p><div class="chips">${FIND.map(f => `<button data-find="${f[0]}">${f[1]} <span lang="he">${f[2]}</span></button>`).join('')}</div>
      <p class="lab">The twelve mazalos</p><div class="chips">${M.MAZAL.map((n, i) => `<button data-zod="${i}" lang="he">${n}</button>`).join('')}</div>
      <p class="lab">Directions</p><div class="chips">${[['North star', 'n'], ['North', 0], ['East', 90], ['South', 180], ['West', 270], ['Straight up', 'u']].map(f => `<button data-dir="${f[1]}">${f[0]}</button>`).join('')}</div>
-     <p class="lab">Show</p><div class="chips">${[['figs', 'Star pictures'], ['mazal', 'Mazal names'], ['road', 'The sun\'s road']].map(f => `<button data-tog="${f[0]}" aria-pressed="${S[f[0]]}">${f[1]}</button>`).join('')}</div>${panel()}
+     <p class="lab">Show</p><div class="chips">${[['figs', 'Star pictures'], ['mazal', 'Mazal names'], ['road', 'The sun\'s road']].map(f => `<button data-tog="${f[0]}" aria-pressed="${S[f[0]]}">${f[1]}</button>`).join('')}</div>
      <p>The sun and moon are drawn bigger than life so you can see their shape. Zoom right in and they shrink to their true size, half a degree. Planets are shown for the years 1800 to 2050.</p>`;
 }
 function step(A, k, scroll, at) {
@@ -687,7 +707,7 @@ const courtSky = {
 };
 const yerMoon = t => inYer(() => M.skyAt(t).moon);
 const to = t => { tab(t); courtSky.top(); try { history.replaceState(null, '', '#' + t); } catch {} };
-function tab(t, first) { const was = S.quiz, court = t === 'court' || t === 'rambam'; if (!(court && lent && lent.by === 'court')) giveBack(); if (court || t === 'test') lend(court ? 'court' : 'quiz', true); S.tab = t; settle2(); S.quiz = null; if (real) unreal(); if (auto.cloud) S.cloud = auto.cloud = 0; if (auto.elev) { auto.elev = 0; S.elev = 0; } if (was || t !== 'test') loadDay(S.rd); setSky(); show = {}; stripDirty = true; if (t === 'day') step(DAY, S.day); else if (t === 'sug') step(SUG, S.sug); else if (t === 'month') { if (!first && !tab.m) { const h = heb(S.rd); S.y = h.y; S.m = h.m; tab.m = 1; } step(MONTH, S.month); } else { if (t === 'test') quizStart(); paint(); if (inCourt()) { hopText(); Rambam.open(t, courtSky); } } courtSky.cover(); dirty = true; }
+function tab(t, first) { const was = S.quiz, court = t === 'court' || t === 'rambam'; if (!(court && lent && lent.by === 'court')) giveBack(); if (court || t === 'test' || t === 'home') lend(court ? 'court' : t, true); S.tab = t; settle2(); S.quiz = null; if (real) unreal(); if (auto.cloud) S.cloud = auto.cloud = 0; if (auto.elev) { auto.elev = 0; S.elev = 0; } if (was || t !== 'test') loadDay(S.rd); setSky(); show = {}; stripDirty = true; if (t === 'day') step(DAY, S.day); else if (t === 'sug') step(SUG, S.sug); else if (t === 'month') { if (!first && !tab.m) { const h = heb(S.rd); S.y = h.y; S.m = h.m; tab.m = 1; } step(MONTH, S.month); } else if (t === 'home') { homeSky(); paint(); hopText(); } else { if (t === 'test') quizStart(); paint(); if (inCourt()) { hopText(); Rambam.open(t, courtSky); } } courtSky.cover(); dirty = true; }
 
 /* ---------- sugyos ---------- */
 const RS = (n, u) => sf(n, u), mil = () => S.mil * MIN, dayStart = () => (z.shkiah0 || z.chatzos + .25) + (S.from === 'rt' ? 3.25 * mil() : 0);
@@ -807,9 +827,10 @@ function quizHtml() {
   return `${top}<div class="q"><h2>Kiddush levana tonight?</h2><p>The molad was ${longD(q.m.jd)}. The sky shows the time now. Open it at 3 days, and close it where the Rema does.</p>${end || '<div class="nav"><button data-kl="early">Too early</button><button data-kl="yes">Yes</button><button data-kl="late">Too late</button></div>'}</div>`;
 }
 
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) to(b.dataset.tab); });
 $('side').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.tab) to(d.tab); else if (d.work) { const [y, m, off] = d.work.split(':'); Rambam.load(+y, +m, off); to('rambam'); }
+  if (d.tab) { to(d.tab); if (d.stand) visit(d.stand, false, true); } else if (d.work) { const [y, m, off] = d.work.split(':'); Rambam.load(+y, +m, off); to('rambam'); }
   else if (d.step) step(S.tab === 'day' ? DAY : S.tab === 'sug' ? SUG : MONTH, d.step, true);
   else if (d.sh) { const [a, k] = d.sh.split(':'), l = S.sh[a], on = l.includes(k); if (on && l.length === 1) return say('At least one has to stay on. Switch another on first.', 4000); S.sh[a] = Object.keys(SH[a].o).filter(x => x === k ? !on : l.includes(x)); again(b); }
   else if (d.kset) { const [a, v] = d.kset.split(':'); S[a] = a === 'klo' ? +v : v; again(b); }
@@ -844,7 +865,7 @@ $('side').addEventListener('click', e => {
   else if (d.kl) { const q = S.quiz.qs[S.quiz.n]; mark(d.kl === q.ans, `It is ${q.d.toFixed(1)} days since the molad. The window runs from 3 days to ${(Z.MONTH / 2).toFixed(1)}.`); }
 });
 /* redraw after a switch, keeping the focus and the scroll where they were */
-function again(b) { z.stops = null; stripDirty = dirty = true; keep(); const key = Object.entries(b.dataset)[0], inOpts = !!b.closest('.opts'), y = $('side').scrollTop, wy = scrollY; paint(); $('side').scrollTop = y; scrollTo(0, wy); const e = [...$('body').querySelectorAll('button')].find(x => key[0] in x.dataset && x.dataset[key[0]] === key[1] && !!x.closest('.opts') === inOpts); if (e) e.focus({ preventScroll: true }); mapDirty = true; }
+function again(b) { z.stops = null; stripDirty = dirty = true; keep(); const key = Object.entries(b.dataset)[0], inOpts = !!b.closest('.opts'), y = $('side').scrollTop, wy = scrollY; paint(); $('side').scrollTop = y; scrollTo(0, wy); const e = [...$('side').querySelectorAll('#pan button,#body button')].find(x => key[0] in x.dataset && x.dataset[key[0]] === key[1] && !!x.closest('.opts') === inOpts); if (e) e.focus({ preventScroll: true }); mapDirty = true; }
 $('side').addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.opts')) S.open = e.target.open; }, true);
 $('side').addEventListener('change', e => { if (e.target.id === 'elev') { auto.elev = 0; setElev(clamp(+e.target.value || 0, 0, 8000)); keep(); paint(); } if (e.target.id === 'pic-file') usePhoto(e.target.files[0]); });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== S.tab) { tab(h); courtSky.top(); } });
@@ -856,7 +877,7 @@ function start(d) {
   if (pr && pr.place === 99 && isFinite(pr.lat) && isFinite(pr.lon)) { $('lat').value = pr.lat; $('lon').value = pr.lon; setPlace(99, pr.lat, pr.lon, pr.zone); } else setPlace(pr && PLACES[pr.place] ? pr.place : 0);
   loadDay(Math.floor(t - 1721424.5)); setT(t); const a = heb(S.rd); S.y = a.y; S.m = a.m;
   if (d && d.t && isFinite(d.t)) { if (d.place === 99) { $('lat').value = d.lat; $('lon').value = d.lon; } setPlace(PLACES[d.place] ? d.place : d.place === 99 ? 99 : 0, d.lat, d.lon, d.zone); for (const k of ['day', 'month', 'sug', 'y', 'm', 'figs', 'mazal', 'road']) if (d[k] !== undefined) S[k] = d[k]; tab.m = 1; setT(d.t); if (d.rambam) Rambam.restore(d.rambam); tab(TABS.includes(d.tab) ? d.tab : 'day'); if (d.tab !== 'test' && !inCourt()) { fly = null; setT(d.t); Object.assign(S, { az: d.az, alt: d.alt, fov: d.fov }); } }
-  else { tab.m = 1; tab(TABS.includes(h) ? h : 'day', true); if (S.tab === 'day') { fly = null; Object.assign(S, DAY[0].go()); setT(S.t); } }
+  else { tab.m = 1; tab(TABS.includes(h) ? h : 'home', true); if (S.tab === 'day') { fly = null; Object.assign(S, DAY[0].go()); setT(S.t); } }
   resize(); requestAnimationFrame(loop); if (document.fonts) document.fonts.ready.then(() => { dirty = stripDirty = true; });
 }
 window.__sky = { S, home, resize, get lent() { return lent; }, zoneOf: () => fmt.resolvedOptions().timeZone, full, airAt, getWx, pasteWx, wxPanel, fireNight, get air() { return air; }, SH, hop, stops: () => stops(), usePhoto, exif, wallTime, get real() { return real; }, get K() { return K; }, proj, sunV, setElev, DAY, MONTH, SUG, visit, seenHere, dayAt, VIEWS, PLACES, step, tab, get z() { return z; }, get show() { return show; }, get now() { return now; }, settle() { if (fly) { const b = fly.b; fly = null; Object.assign(S, { az: b.az, alt: b.alt, fov: b.fov }); setT(b.t); } draw(); }, turned, setPlace, setT, loadDay, get cam() { return cam; }, fake() { phone = { off: 0 }; }, month, firstMoon, slope };

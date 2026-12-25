@@ -2,7 +2,7 @@
 
 https://garrywayland.github.io/sky-of-zmanim/
 
-A 3D sky for learning the zmanim and kiddush hachodesh. Drag to look round, or point a phone at it. One page, seven parts:
+A 3D sky for learning the zmanim and kiddush hachodesh. Drag to look round, or point a phone at it. A home page with the live sky and the next zman opens onto the parts, and the colours follow the sun:
 
 - The day: the twelve hours, then alos to chatzos halayla with the Gra and Magen Avraham side by side, clouds, height, how air bends sunlight, and the weather at netz.
 - The month: the old moon, the molad, the new crescent, kiddush levana, the mazalos and more.
@@ -15,4 +15,4 @@ Live weather comes from Open-Meteo (CC BY 4.0), with haze from Copernicus CAMS. 
 
 Serve the whole folder; there is nothing to build. Checks: `node test.js` (the Rambam's own figures), `node zmanim-test.js`, `node weather-test.js`, `node court-test.js` (robots play the court, and careful play has to win), and `node page-test.js`, which clicks through the whole page and needs Playwright.
 
-The Kotel wall and buildings are drawn, not surveyed. Star data is from d3-celestial (BSD licence, kept in `sky-data.js`). The land contains modified Copernicus Sentinel data (2024-2025), with heights from Mapzen terrain tiles (SRTM, courtesy of the U.S. Geological Survey). Coastlines are from Natural Earth. Time zones for typed places are from @photostructure/tz-lookup (CC0). For learning, not for practice.
+The Kotel plaza is modelled from its general layout, not surveyed: `art/kotel.py` renders it in Blender, `art/kotel-pack.py` turns that into `views/kotel.js`, and the page lights it by the hour. Star data is from d3-celestial (BSD licence, kept in `sky-data.js`). The land contains modified Copernicus Sentinel data (2024-2025), with heights from Mapzen terrain tiles (SRTM, courtesy of the U.S. Geological Survey). Coastlines are from Natural Earth. Time zones for typed places are from @photostructure/tz-lookup (CC0). For learning, not for practice.
